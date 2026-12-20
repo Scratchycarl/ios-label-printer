@@ -42,6 +42,7 @@ from ios_label_printer.device import DeviceReadError, read_connected_device
 from ios_label_printer.models import LABEL_FIELDS, LOCK_STATUS_OPTIONS, DeviceInfo, LabelElement, LabelTemplate
 from ios_label_printer.qr_dialog import QrCustomizeDialog
 from ios_label_printer.renderer import render_label
+from ios_label_printer.update_ui import UpdateController
 from ios_label_printer.template import (
     bundled_default_template,
     ensure_user_default_template,
@@ -162,9 +163,11 @@ class MainWindow(QMainWindow):
         self._preview_timer.setInterval(120)
         self._preview_timer.timeout.connect(self.refresh_preview)
         self._building = False
+        self.updates = UpdateController(self)
         self._setup_ui()
         self.reload_document()
         self.statusBar().showMessage("Showing sample data. Connect an iPhone and press Read device.")
+        self.updates.schedule_startup_check()
 
     def _setup_ui(self) -> None:
         toolbar = QToolBar("Main")
@@ -265,6 +268,12 @@ class MainWindow(QMainWindow):
         reset_action = QAction("Reset layout", self)
         reset_action.triggered.connect(self.reset_template)
         toolbar.addAction(reset_action)
+        toolbar.addSeparator()
+
+        update_action = QAction("Check for updates", self)
+        update_action.setToolTip("Look for a newer version on GitHub")
+        update_action.triggered.connect(lambda: self.updates.check_for_updates(manual=True))
+        toolbar.addAction(update_action)
 
         splitter = QSplitter(Qt.Horizontal)
         left = self._build_left_panel()

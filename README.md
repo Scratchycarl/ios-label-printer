@@ -6,6 +6,14 @@ Desktop app for printing high-resolution iPhone and Samsung inventory labels. It
 
 Get the Windows build from [Releases](https://github.com/Scratchycarl/ios-label-printer/releases). Unzip `ios-label-printer-windows.zip` and run `ios-label-printer.exe`. Keep the whole folder together.
 
+### Updating
+
+The app checks GitHub Releases in the background a few seconds after it starts (quietly: nothing is shown if you are up to date or offline). **Check for updates** in the toolbar does the same on demand and tells you if you are up to date.
+
+When a newer release exists you see the new version and its release notes. **Update** downloads `ios-label-printer-windows.zip`, closes the app, swaps the new files into the same folder, and reopens it. Anything you added to the app folder yourself is kept; templates in `%APPDATA%` are never touched. If the install fails, the previous version is put back and reopened. The helper's log is `%TEMP%\ios-label-printer-update.log`.
+
+The app folder must be writable by you (for example under Documents or Desktop, not Program Files); otherwise download the zip by hand. Set `IOS_LABEL_PRINTER_NO_UPDATE_CHECK=1` to turn off the startup check. When running from source, update with `git pull` and `pip install -e .` instead.
+
 You still need **Apple Devices** or **iTunes** for iPhones. For Samsung, install Samsung USB drivers so Windows shows **SAMSUNG Mobile USB Modem**.
 
 ## What it prints
@@ -48,6 +56,10 @@ Or `.\run.ps1`.
 ```
 
 That writes `dist\ios-label-printer-windows.zip`.
+
+The version lives only in `src/ios_label_printer/__init__.py` (`__version__`); `pyproject.toml` and the exe's version resource read it from there. To release, bump it, build, and attach the zip to a GitHub release tagged `vX.Y.Z` with exactly that asset name, since the in-app updater looks for `ios-label-printer-windows.zip` on the latest release.
+
+Tests: `python -m unittest discover -s tests`
 
 ## Templates
 

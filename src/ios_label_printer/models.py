@@ -5,6 +5,7 @@ from datetime import date
 
 
 STANDARD_STORAGE_GB = (8, 16, 32, 64, 128, 256, 512, 1024, 2048)
+ANDROID_PLATFORMS = frozenset({"samsung", "pixel"})
 
 
 def marketing_storage_gb(capacity_bytes: int | float | None) -> int | None:
@@ -75,6 +76,27 @@ class DeviceInfo:
             platform="samsung",
         )
 
+    @classmethod
+    def sample_pixel(cls) -> DeviceInfo:
+        return cls(
+            model="Pixel 7",
+            product_type="panther",
+            storage_gb=128,
+            ios_version="15",
+            serial="28XXSAMPLE0000",
+            imei="355555000000000",
+            source="sample",
+            platform="pixel",
+        )
+
+    @classmethod
+    def sample_for(cls, platform: str) -> DeviceInfo:
+        if platform == "samsung":
+            return cls.sample_samsung()
+        if platform == "pixel":
+            return cls.sample_pixel()
+        return cls.sample()
+
     def field_value(self, field_name: str) -> str:
         mapping = {
             "model": self.model or self.product_type or "—",
@@ -97,7 +119,7 @@ class DeviceInfo:
         if field_name == "date":
             return date.today().strftime("%Y/%m/%d")
         os_version = self.ios_version
-        if os_version and self.platform == "samsung":
+        if os_version and self.platform in ANDROID_PLATFORMS:
             os_version = f"Android {os_version}"
         mapping = {
             "model": self.model,
@@ -244,7 +266,7 @@ class LabelElement:
         if self.is_custom() or self.is_lock_status():
             return self.text
         if self.field == "ios_version" and self.prefix.strip() in {"", "iOS", "Android"}:
-            name = "Android " if device.platform == "samsung" else "iOS "
+            name = "Android " if device.platform in ANDROID_PLATFORMS else "iOS "
             return f"{name}{device.field_value(self.field)}"
         return f"{self.prefix}{device.field_value(self.field)}"
 

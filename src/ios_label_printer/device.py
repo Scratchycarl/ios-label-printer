@@ -575,6 +575,10 @@ def read_connected_device(platform: str = "apple") -> DeviceInfo:
         from ios_label_printer.samsung import read_samsung_device
 
         return read_samsung_device()
+    if platform == "pixel":
+        from ios_label_printer.pixel import read_pixel_device
+
+        return read_pixel_device()
     try:
         return asyncio.run(_fetch_pymobiledevice3())
     except Exception as exc:

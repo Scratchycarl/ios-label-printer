@@ -178,11 +178,14 @@ class MainWindow(QMainWindow):
         platform_layout.setSpacing(0)
         self.apple_button = QPushButton("Apple")
         self.samsung_button = QPushButton("Samsung")
+        self.pixel_button = QPushButton("Pixel")
         self.apple_button.setCheckable(True)
         self.samsung_button.setCheckable(True)
+        self.pixel_button.setCheckable(True)
         self.apple_button.setChecked(True)
         self.apple_button.setCursor(Qt.PointingHandCursor)
         self.samsung_button.setCursor(Qt.PointingHandCursor)
+        self.pixel_button.setCursor(Qt.PointingHandCursor)
         pal = toolbar.palette()
         window = pal.color(QPalette.Window)
         text = pal.color(QPalette.WindowText)
@@ -215,16 +218,22 @@ class MainWindow(QMainWindow):
             toggle_style + "QPushButton { border-top-right-radius: 0; border-bottom-right-radius: 0; }"
         )
         self.samsung_button.setStyleSheet(
+            toggle_style + "QPushButton { border-left: none; border-radius: 0; }"
+        )
+        self.pixel_button.setStyleSheet(
             toggle_style + "QPushButton { border-left: none; border-top-left-radius: 0; border-bottom-left-radius: 0; }"
         )
         self.platform_group = QButtonGroup(self)
         self.platform_group.setExclusive(True)
         self.platform_group.addButton(self.apple_button)
         self.platform_group.addButton(self.samsung_button)
+        self.platform_group.addButton(self.pixel_button)
         self.apple_button.clicked.connect(self._on_platform_changed)
         self.samsung_button.clicked.connect(self._on_platform_changed)
+        self.pixel_button.clicked.connect(self._on_platform_changed)
         platform_layout.addWidget(self.apple_button)
         platform_layout.addWidget(self.samsung_button)
+        platform_layout.addWidget(self.pixel_button)
         toolbar.addWidget(platform_host)
 
         read_action = QAction("Read device", self)
@@ -756,12 +765,21 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Restored values from the last read")
 
     def _on_platform_changed(self) -> None:
-        self.platform = "samsung" if self.samsung_button.isChecked() else "apple"
+        if self.samsung_button.isChecked():
+            self.platform = "samsung"
+        elif self.pixel_button.isChecked():
+            self.platform = "pixel"
+        else:
+            self.platform = "apple"
         if self.device.source == "sample":
-            info = DeviceInfo.sample_samsung() if self.platform == "samsung" else DeviceInfo.sample()
-            self._adopt_device(info)
+            self._adopt_device(DeviceInfo.sample_for(self.platform))
             self.reload_document()
-        if self.platform == "samsung":
+        if self.platform == "pixel":
+            self.statusBar().showMessage(
+                "Pixel: unlocked? Turn on USB debugging and tap Allow. FRP-locked? Hold Power + Volume Down "
+                "for the bootloader (Recovery mode → Enter fastboot also gives the Android version)."
+            )
+        elif self.platform == "samsung":
             self.statusBar().showMessage(
                 "Samsung: plug in over USB, set File transfer, unlock the screen, then press Read device."
             )
@@ -773,6 +791,8 @@ class MainWindow(QMainWindow):
             return
         if self.platform == "samsung":
             self.statusBar().showMessage("Reading Samsung USB modem…")
+        elif self.platform == "pixel":
+            self.statusBar().showMessage("Reading Pixel (bootloader, adb, or USB)…")
         else:
             self.statusBar().showMessage("Reading connected iPhone…")
         self._thread = QThread(self)
@@ -789,8 +809,10 @@ class MainWindow(QMainWindow):
         self._adopt_device(info)
         self.reload_document()
         message = f"Connected: {info.model}  ({info.source})"
-        if info.platform != "samsung" and info.battery_health is None:
+        if info.platform == "apple" and info.battery_health is None:
             message += ". Battery health was not read — set it on the Manual values tab."
+        elif info.platform == "pixel" and not info.imei:
+            message += ". IMEI is not readable over USB — dial *#06# and type it on the Manual values tab."
         self.statusBar().showMessage(message)
 
     def _on_device_failed(self, message: str) -> None:
@@ -798,8 +820,7 @@ class MainWindow(QMainWindow):
         QMessageBox.warning(self, "Could not read device", message)
 
     def use_sample(self) -> None:
-        info = DeviceInfo.sample_samsung() if self.platform == "samsung" else DeviceInfo.sample()
-        self._adopt_device(info)
+        self._adopt_device(DeviceInfo.sample_for(self.platform))
         self.reload_document()
         self.statusBar().showMessage("Showing sample data")
 

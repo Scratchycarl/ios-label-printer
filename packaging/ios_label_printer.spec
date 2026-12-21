@@ -34,6 +34,7 @@ hiddenimports = [
     "usb.backend.libusb1",
     "libusb_package",
 ]
+hiddenimports += collect_submodules("ios_label_printer")
 hiddenimports += collect_submodules("pymobiledevice3")
 hiddenimports += collect_submodules("usb")
 hiddenimports += collect_submodules("construct")

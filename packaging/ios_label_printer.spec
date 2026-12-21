@@ -6,6 +6,28 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 ROOT = Path(SPECPATH).resolve().parent
 SRC = ROOT / "src"
 
+
+def _version_info_file() -> str:
+    """Stamp src/ios_label_printer/__init__.py's __version__ into the exe version resource."""
+    import re
+
+    init = (SRC / "ios_label_printer" / "__init__.py").read_text(encoding="utf-8")
+    version = re.search(r'__version__\s*=\s*"([^"]+)"', init).group(1)
+    parts = [int(p) for p in re.findall(r"\d+", version)[:4]]
+    parts += [0] * (4 - len(parts))
+    text = (ROOT / "packaging" / "file_version_info.txt").read_text(encoding="utf-8")
+    text = re.sub(r"(filevers|prodvers)=\([^)]*\)", lambda m: f"{m.group(1)}={tuple(parts)}", text)
+    text = re.sub(
+        r'StringStruct\("(FileVersion|ProductVersion)", "[^"]*"\)',
+        lambda m: f'StringStruct("{m.group(1)}", "{version}")',
+        text,
+    )
+    out = Path(workpath) / "file_version_info.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    return str(out)
+
+
 datas = collect_data_files("ios_label_printer")
 datas += copy_metadata("ios-label-printer")
 datas += copy_metadata("pymobiledevice3")
@@ -129,7 +151,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    version=str(ROOT / "packaging" / "file_version_info.txt"),
+    version=_version_info_file(),
 )
 coll = COLLECT(
     exe,

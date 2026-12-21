@@ -25,6 +25,7 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
+import uuid
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -162,8 +163,12 @@ def install_dir() -> Path:
 
 
 def _can_write(folder: Path) -> bool:
+    # One attempt with a unique name. tempfile.mkstemp is avoided on purpose: on
+    # Windows it treats "access denied" as a name clash and retries ~10,000 times,
+    # which stalls for minutes on a protected folder such as Program Files.
+    probe = folder / f".update-probe-{os.getpid()}-{uuid.uuid4().hex}"
     try:
-        fd, probe = tempfile.mkstemp(prefix=".update-probe-", dir=folder)
+        fd = os.open(probe, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except OSError:
         return False
     os.close(fd)
